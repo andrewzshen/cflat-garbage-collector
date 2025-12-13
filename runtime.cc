@@ -166,7 +166,7 @@ extern "C" void *_cflat_alloc(size_t num_words) {
         return (void*)result;
     }
 
-    _cflat_panic("Out of memory.");
+    _cflat_panic("out of memory");
     return nullptr;
 }
 
@@ -205,7 +205,7 @@ static size_t get_payload_words(uintptr_t header) {
     if (tag == TAG_STRUCT_ATOMIC) {
         int64_t size = length >> 5;
         
-        if (size > 0) {
+        if (size != 0) {
             return (size_t)size;
         }
 
@@ -215,7 +215,7 @@ static size_t get_payload_words(uintptr_t header) {
     return (size_t)length;
 }
 
-static void print_header_log(uintptr_t header) {
+static void log_header(uintptr_t header) {
     int64_t length = header >> 3;
     int64_t tag = header & 0x7;
 
@@ -322,7 +322,7 @@ static void process_transitive(uintptr_t *slot_ptr, uintptr_t *&free_ptr) {
         int64_t rel_addr_to = ((uintptr_t)dest_obj_ptr - (uintptr_t)to_space) / WORDSIZE;
 
         std::cout << "---- copying object at relative address " << rel_addr_from << " with header ";
-        print_header_log(header);
+        log_header(header);
         std::cout << std::endl;
         std::cout << "---- moving object from relative address " << rel_addr_from << " to " << rel_addr_to << std::endl;
     }
@@ -403,7 +403,7 @@ static void gc_collect(uintptr_t *top_frame) {
 
         if (gc_log) {
             std::cout << "-- scanning header ";
-            print_header_log(header);
+            log_header(header);
             std::cout << std::endl;
         }
 
@@ -426,9 +426,9 @@ static void gc_collect(uintptr_t *top_frame) {
                 }
             }
         } else if (tag == TAG_STRUCT_ATOMIC) {
-            int64_t len = header >> 3;
-            int64_t size = len >> 5;
-            int64_t ptr_bitmap = len & 0x1F;
+            int64_t length = header >> 3;
+            int64_t size = length >> 5;
+            int64_t ptr_bitmap = length & 0x1F;
 
             if (size > 0 && ptr_bitmap > 0) {
                 for (size_t offset = 1; offset < payload_words && offset < 6; offset++) {
